@@ -1804,10 +1804,20 @@ dflush();gl.depthMask(true);
   if(d>24&&cx*cdir[0]+cz*cdir[2]<-d*.45)continue;c.dd=d;vis.push(c)}
  for(const c of vis)if(c.mo){gl.bindVertexArray(c.mo.vao);gl.drawElements(gl.TRIANGLES,c.mo.n,gl.UNSIGNED_INT,0)}
  drawEntities();
- const t=P.target;
- if(t&&gm!=2){const o=.003,v=[[0,0,0],[1,0,0],[1,0,1],[0,0,1],[0,1,0],[1,1,0],[1,1,1],[0,1,1]];
-  for(const q of v)DV.push(t.x+q[0]+(q[0]?o:-o),t.y+q[1]+(q[1]?o:-o),t.z+q[2]+(q[2]?o:-o),.001,.001,0,0,0,1,1);
-  DI.push(0,1,1,2,2,3,3,0,4,5,5,6,6,7,7,4,0,4,1,5,2,6,3,7);DN=8;dflush(gl.LINES)}
+   const t=P.target;
+  if(t&&gm!=2){
+   const b=BL[t.id],mt=getMeta(t.x,t.y,t.z);
+   const boxes=b.box?(typeof b.box=='function'?b.box(mt,t.x,t.y,t.z):b.box):[[0,0,0,1,1,1]];
+   const edges=[0,1,1,2,2,3,3,0,4,5,5,6,6,7,7,4,0,4,1,5,2,6,3,7];
+   for(const box of boxes){
+    const o=.003,base=DV.length/10;
+    const v=[[box[0],box[1],box[2]],[box[3],box[1],box[2]],[box[3],box[1],box[5]],[box[0],box[1],box[5]],[box[0],box[4],box[2]],[box[3],box[4],box[2]],[box[3],box[4],box[5]],[box[0],box[4],box[5]]];
+    for(const q of v)DV.push(t.x+q[0]+(q[0]>.5?o:-o),t.y+q[1]+(q[1]>.5?o:-o),t.z+q[2]+(q[2]>.5?o:-o),.001,.001,0,0,0,1,1);
+    for(const i of edges)DI.push(base+i);
+    DN=base+8;
+   }
+   dflush(gl.LINES)
+  }
  gl.enable(gl.BLEND);gl.depthMask(false);vis.sort((a,b)=>b.dd-a.dd);
  for(const c of vis)if(c.mt){gl.bindVertexArray(c.mt.vao);gl.drawElements(gl.TRIANGLES,c.mt.n,gl.UNSIGNED_INT,0)}
  if(P.mine&&P.mine.p>0&&t){const k=Math.min(9,Math.floor(P.mine.p*10)),tl=TN['crack'+k],o=-.004;
