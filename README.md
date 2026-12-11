@@ -1620,7 +1620,26 @@ function blockUse(t,b,s,mt){const x=t.x,y=t.y,z=t.z,k=kk(x,y,z);
  if(b.craft){openInv('table');return true}
  if(b.station){msg(b.station);return true}
  return false}
-function afterPlace(x,y,z,id,meta){const b=BL[id];if(b.cont=='chest')linkChest(x,y,z,id,meta&3);if(b.cont&&b.cont!='ender')resolveCont(x,y,z);if(b.sign)promptSign(x,y,z)}
+function afterPlace(x,y,z,id,meta){
+ const b=BL[id];
+ if(id==B.sponge){
+  const queue=[],seen=new Set();
+  for(const[dx,dy,dz]of N6)queue.push([x+dx,y+dy,z+dz,1]);
+  let absorbed=0;
+  while(queue.length&&absorbed<64){
+   const[a,c,d,dist]=queue.shift(),k=kk(a,c,d);
+   if(seen.has(k)||dist>7)continue;
+   seen.add(k);
+   if(getBlock(a,c,d)!=10)continue;
+   edit(a,c,d,0);absorbed++;
+   for(const[dx,dy,dz]of N6)queue.push([a+dx,c+dy,d+dz,dist+1]);
+  }
+  if(absorbed)edit(x,y,z,B.wet_sponge,meta);
+ }
+ if(b.cont=='chest')linkChest(x,y,z,id,meta&3);
+ if(b.cont&&b.cont!='ender')resolveCont(x,y,z);
+ if(b.sign)promptSign(x,y,z)
+}
 function boneMeal(t){const id=t.id;
  if(id==B.wheat){setBlock(t.x,t.y,t.z,id,7);return true}
  if(BL[id].sapling){growSapling(t.x,t.y,t.z,BL[id].sapling);return true}
