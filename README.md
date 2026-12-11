@@ -2782,7 +2782,18 @@ function netRecv(m,cb){switch(m.t){
  case'roster':NET.roster=m.roster||[];break}}
 function netTick(dt){if(!NET.open)return;NET.posT+=dt;if(NET.posT>.1&&started&&screen=='none'&&WORLD&&(WORLD.mp||LANH.on)){NET.posT=0;netSend({t:'pos',x:+P.x.toFixed(2),y:+P.y.toFixed(2),z:+P.z.toFixed(2),yaw:+P.yaw.toFixed(2),pitch:+P.pitch.toFixed(2)})}
  for(const id in NET.players){const p=NET.players[id],k=Math.min(1,dt*10),ox=p.x,oz=p.z;p.x+=(p.tx-p.x)*k;p.y+=(p.ty-p.y)*k;p.z+=(p.tz-p.z)*k;const sp=Math.hypot(p.x-ox,p.z-oz)/Math.max(dt,.001);p.wt+=sp*dt*2.2;p.amp+=(Math.min(1,sp/3)-p.amp)*Math.min(1,dt*8)}}
-{const _ed=edit;edit=function(x,y,z,id,meta){meta=meta||0;_ed(x,y,z,id,meta);if(NET.open&&!NET.applying&&dim==0&&WORLD&&(WORLD.mp||LANH.on))netSend({t:'blk',x,y,z,id,m:meta})}}
+{
+ const _sb=setBlock;
+ setBlock=function(x,y,z,id,meta=0){
+  const old=getBlock(x,y,z),oldMeta=getMeta(x,y,z);
+  _sb(x,y,z,id,meta);
+  if(old!==id||oldMeta!==meta){
+   if(NET.open&&!NET.applying&&dim==0&&WORLD&&(WORLD.mp||LANH.on)){
+    netSend({t:'blk',x,y,z,id,m:meta});
+   }
+  }
+ }
+}
 /* ---- jogadores remotos ---- */
 function drawPlayerAt(x,y,z,yawP,pit,wt,amp,tint){const yaw=yawP+Math.PI,ar=Math.sin(wt)*.9*amp,lt=lightAt(x,y+1,z),th=SKH,leg=SKH<=32;
  const parts=[[{s:[.5,.5,.5],o:[0,1.75,0],pv:-.25,hd:1},-pit,[0,0,8,8,8]],[{s:[.5,.75,.25],o:[0,1.125,0]},0,[16,16,8,12,4]],[{s:[.25,.75,.25],o:[-.375,1.125,0]},-ar,[40,16,4,12,4]],[{s:[.25,.75,.25],o:[.375,1.125,0]},ar,leg?[40,16,4,12,4]:[32,48,4,12,4]],
