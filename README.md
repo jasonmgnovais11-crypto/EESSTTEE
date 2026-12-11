@@ -1239,7 +1239,7 @@ function worldTick(dt){
  effectsTick(dt);fluidTick(dt);furnaceTick(dt);animTick(dt);hopperTick(dt);hazardTick(dt);p4Tick(dt);
  rsT+=dt;if(rsT>.1){rsT=0;if(RSS.size)rsTick()}
  tkT+=dt;if(tkT>1){tkT=0;randTick()}
- if(dim==0&&RULES.doWeatherCycle){wT-=dt;if(wT<=0){const r=Math.random();weather=r<.55?0:r<.85?1:2;wT=100+Math.random()*400;if(weather)msg(weather==2?'Tempestade!':'Começou a chover')}
+if(dim==0&&RULES.doWeatherCycle){wT-=dt;if(wT<=0){const r=Math.random();weather=r<.55?0:r<.85?1:2;wT=100+Math.random()*400}
   if(weather==2){lt_-=dt;if(lt_<=0){lt_=6+Math.random()*14;lightning=.7;strikeBolt()}}}else if(dim)weather=0;
  lightning=Math.max(0,lightning-dt*1.5);
  P.portalCd=Math.max(0,(P.portalCd||0)-dt);
