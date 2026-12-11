@@ -1084,7 +1084,7 @@ const DN_=['Overworld','Nether','End'];
 const N6=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]],H4=[[1,0],[-1,0],[0,1],[0,-1]];
 const kk=(x,y,z)=>x+','+y+','+z;
 const getMeta=(x,y,z)=>{if(y<0||y>=H)return 0;const c=chunks.get((x>>4)+','+(z>>4));return c?c.m[(x&15)+16*((z&15)+16*y)]:0};
-let pend=null,diff=2,xp=0,weather=0,wT=200,lightning=0,lt_=10,flT=0,rsT=0,tkT=0,animT=0,SENS=.0022,FOVB=70;
+let pend=null,diff=2,xp=0,weather=0,wT=200,lightning=0,lt_=10,flT=0,flWT=0,flLT=0,rsT=0,tkT=0,animT=0,SENS=.0022,FOVB=70;
 const RULES={keepInventory:0,doDaylightCycle:1,mobGriefing:1,doMobSpawning:1,doWeatherCycle:1,fallDamage:1};
 let RSS=DIMS[0].rss,FLQ=DIMS[0].flq,TKS=DIMS[0].tks;
 const RSTIME=new Map(),rsLast=new Map();
@@ -1093,16 +1093,27 @@ function fluidNote(x,y,z){for(const[dx,dy,dz]of[[0,0,0],...N6]){const b=getBlock
 function fluidInto(x,y,z,id,meta){if(dim==1&&id==10){burst(x+.5,y+.5,z+.5,TN.white,8,[.85,.85,.85]);return}const opp=id==10?26:10;
  for(const[dx,dy,dz]of N6){const b=getBlock(x+dx,y+dy,z+dz);if(b==opp){if(id==10){const mm=getMeta(x+dx,y+dy,z+dz);setBlock(x+dx,y+dy,z+dz,mm==0?24:4)}else{setBlock(x,y,z,4);return}}}
  setBlock(x,y,z,id,meta)}
-function fluidTick(dt){flT+=dt;if(flT<.25)return;flT=0;if(!FLQ.size)return;const list=[...FLQ].slice(0,300);for(const k of list)FLQ.delete(k);
- for(const k of list){const[x,y,z]=k.split(',').map(Number);if(!chunkAt(x,z))continue;const id=getBlock(x,y,z);if(id!=10&&id!=26)continue;
-  const lava=id==26;if(lava&&Math.random()<.65){FLQ.add(k);continue}
+function fluidTick(dt){
+ flT+=dt;if(flT<.05)return;
+ const ticks=Math.min(4,Math.floor(flT/.05));flT-=ticks*.05;
+ flWT+=ticks;flLT+=ticks;
+ const waterDue=flWT>=5,lavaDelay=dim==1?10:30,lavaDue=flLT>=lavaDelay;
+ if(waterDue)flWT%=5;if(lavaDue)flLT%=lavaDelay;
+ if((!waterDue&&!lavaDue)||!FLQ.size)return;
+ const list=[...FLQ].slice(0,500);for(const k of list)FLQ.delete(k);
+ for(const k of list){
+  const[x,y,z]=k.split(',').map(Number);if(!chunkAt(x,z))continue;
+  const id=getBlock(x,y,z);if(id!=10&&id!=26)continue;
+  const lava=id==26;if(lava?!lavaDue:!waterDue){FLQ.add(k);continue}
   const m=getMeta(x,y,z),maxL=lava?(dim==1?6:3):7;
   if(m!=0){let ok=false;if(getBlock(x,y+1,z)==id)ok=true;else if(m!=8)for(const[dx,dz]of H4){if(getBlock(x+dx,y,z+dz)==id){const nm=getMeta(x+dx,y,z+dz);if(nm==8||nm<m){ok=true;break}}}
    if(!ok){setBlock(x,y,z,0);continue}}
   const lvl=m==8?0:m,below=getBlock(x,y-1,z);
   if(!below||BL[below].cross){fluidInto(x,y-1,z,id,8);continue}
   if(below==id)continue;
-  if(lvl<maxL)for(const[dx,dz]of H4){const n=getBlock(x+dx,y,z+dz);if(!n||BL[n].cross)fluidInto(x+dx,y,z+dz,id,lvl+1)}}}
+  if(lvl<maxL)for(const[dx,dz]of H4){const n=getBlock(x+dx,y,z+dz);if(!n||BL[n].cross)fluidInto(x+dx,y,z+dz,id,lvl+1)}
+ }
+}
 function settle(x,y,z){const id=getBlock(x,y,z);if(!id||!BL[id].fall)return;let yy=y;while(yy>0&&!getBlock(x,yy-1,z))yy--;if(yy!=y){setBlock(x,y,z,0);setBlock(x,yy,z,id)}}
 function settleUp(x,y,z){for(let k=1;k<=8;k++){const b=getBlock(x,y+k,z);if(b&&BL[b].fall)settle(x,y+k,z);else break}}
 /* ---------- redstone ---------- */
