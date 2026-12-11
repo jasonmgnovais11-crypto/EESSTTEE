@@ -801,7 +801,6 @@ const inv=Array(36).fill(null),armor=[0,0,0,0];let sel=0;
 const mobs=[],items=[],parts=[],tnts=[],arrows=[];
 function addInv(id,n){const mx=64;for(let i=0;i<36&&n>0;i++){const s=inv[i];if(s&&s.id==id&&s.n<mx){const a=Math.min(n,mx-s.n);s.n+=a;n-=a}}
  for(let i=0;i<36&&n>0;i++)if(!inv[i]){const a=Math.min(n,mx);inv[i]={id,n:a};n-=a}return n}
-for(const i of[I.diamond_pickaxe,I.diamond_sword,I.diamond_axe,B.torch,9,25,19,23,1])addInv(i,64);
 const cntT=i=>typeof i=='string'?TAG[i].reduce((a,t)=>a+cntT(t),0):inv.reduce((a,s)=>a+(s&&s.id==i?s.n:0),0);
 function takeT(i,n){if(typeof i=='string'){for(const t of TAG[i]){const h=Math.min(n,cntT(t));if(h){takeT(t,h);n-=h}}return}for(let k=35;k>=0&&n>0;k--){const s=inv[k];if(s&&s.id==i){const a=Math.min(n,s.n);s.n-=a;n-=a;if(!s.n)inv[k]=null}}}
 const msg=t=>{msgs.push({t:performance.now(),s:t});if(msgs.length>100)msgs.shift()};
