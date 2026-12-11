@@ -787,9 +787,9 @@ function meshChunk(c){
     const l1=o1?lc0:LG(nx+q1x,ny+q1y,nz+q1z),l2=o2?lc0:LG(nx+q2x,ny+q2y,nz+q2z),lk=((o1&&o2)||ok)?lc0:LG(nx+q1x+q2x,ny+q1y+q2y,nz+q1z+q2z);
     ls.push(OPT.smooth?((lc0>>4)+(l1>>4)+(l2>>4)+(lk>>4))/60:(lc0>>4)/15);lb.push(OPT.smooth?((lc0&15)+(l1&15)+(l2&15)+(lk&15))/60:(lc0&15)/15)}
    const V=T?tvv:ov,I_=T?ti:oi,base=T?tn:on_,up=(id==10||id==26)&&gb(x,y+1,z)!=id,fl=(meta>0&&meta<8)?.12+meta*.1:.12;
-   for(let k=0;k<4;k++){const cc=FC[f][k],s=SHD[f]*AOF[ao[k]],uu=rotUV?UVC[k][1]:UVC[k][0],vv=rotUV?UVC[k][0]:UVC[k][1];
-    V.push(bx+x+cc[0],y+cc[1]-(up&&cc[1]?fl:0),bz+z+cc[2],tu(tl,uu),tv(tl,vv),tn_[0]*s,tn_[1]*s,tn_[2]*s,ls[k],lb[k])}
-   if(ao[0]+ao[2]>ao[1]+ao[3])I_.push(base,base+1,base+2,base,base+2,base+3);else I_.push(base+1,base+2,base+3,base+1,base+3,base);
+    const heights=[];
+    for(let k=0;k<4;k++){const cc=FC[f][k],s=SHD[f]*AOF[ao[k]],uu=rotUV?UVC[k][1]:UVC[k][0],vv=rotUV?UVC[k][0]:UVC[k][1];let py=cc[1];if(up&&cc[1]){let sum=0,count=0;for(const dx of(cc[0]?[0,1]:[-1,0]))for(const dz of(cc[2]?[0,1]:[-1,0])){const fx=x+dx,fz=z+dz;if(gb(fx,y,fz)==id){const mm=getMeta(fx,y,fz);sum+=gb(fx,y+1,fz)==id?1:1-(mm>0&&mm<8?.12+mm*.1:.12);count++}}py=count?sum/count:1-fl}heights.push(py);V.push(bx+x+cc[0],y+py,bz+z+cc[2],tu(tl,uu),tv(tl,vv),tn_[0]*s,tn_[1]*s,tn_[2]*s,ls[k],lb[k])}
+    if(Math.abs(heights[0]-heights[2])<=Math.abs(heights[1]-heights[3]))I_.push(base,base+1,base+2,base,base+2,base+3);else I_.push(base+1,base+2,base+3,base+1,base+3,base);
    if(T)tn+=4;else on_+=4}}
  freeMesh(c.mo);freeMesh(c.mt);c.mo=mkMesh(ov,oi);c.mt=mkMesh(tvv,ti)}
 
