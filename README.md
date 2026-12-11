@@ -2697,7 +2697,7 @@ function netConnect(addr,cb){let url=addr.trim();if(!/^wss?:\/\//.test(url))url=
  ws.onclose=()=>{const was=NET.open;NET.open=false;NET.players={};if(was&&started&&WORLD&&WORLD.mp)msg('§c'+TL('Disconnected from the server.','Desconectado do servidor.'))};
  ws.onerror=()=>{NET.status='✗ '+TL('Could not connect to ','Não foi possível conectar a ')+addr;cb&&cb(false)}}
 function startMP(m){WORLD={id:'mp-'+NET.addr,name:NET.addr,seed:m.seed|0,mode:m.mode||0,diff:2,cheats:true,wtype:m.wtype||0,mp:1,ver:'MP',rules:{}};SEED=WORLD.seed;WTYPE=WORLD.wtype;FLAT=WTYPE==1?flatBuild(m.flat||null):null;resetWorldState();Object.assign(RULES,DEFRULES);diff=2;peace=false;gm=m.mode==1?1:0;
- if(gm==1)for(const i of[I.diamond_pickaxe,I.diamond_sword,B.torch,9,25,19,23,1])addInv(i,64);else{addInv(I.wooden_pickaxe,1);addInv(I.bread,6)}started=true;screen='none';scrStack.length=0;RD=OPT.rd;applyOpts();hc.requestPointerLock()}
+if(gm!=1){addInv(I.wooden_pickaxe,1);addInv(I.bread,6)}started=true;screen='none';scrStack.length=0;RD=OPT.rd;applyOpts();hc.requestPointerLock()}
 function applyBlk(b){NET.applying=true;try{const k=(b.x>>4)+','+(b.z>>4),c=chunks.get(k);if(c&&dim==0)setBlock(b.x,b.y,b.z,b.id,b.m||0);else{let mm=mods.get(k);if(!mm)mods.set(k,mm=new Map());mm.set((b.x&15)+16*((b.z&15)+16*b.y),b.id|((b.m||0)<<12))}}finally{NET.applying=false}}
 function addFriend(n){if(n&&!FRIENDS.some(f=>f.name==n)&&n!=PNAME){FRIENDS.push({name:n,added:Date.now()});sv_('mcjs_friends',FRIENDS)}}
 function netRecv(m,cb){switch(m.t){
