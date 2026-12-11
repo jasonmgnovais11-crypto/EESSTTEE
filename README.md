@@ -886,14 +886,43 @@ function updPlayer(dt){
 
 /* ================= RAIO / INTERAÇÃO ================= */
 function ray(ox,oy,oz,dx,dy,dz,max,solidOnly,liq){
- let x=Math.floor(ox),y=Math.floor(oy),z=Math.floor(oz);const sx=dx>0?1:-1,sy=dy>0?1:-1,sz=dz>0?1:-1;
+ let x=Math.floor(ox),y=Math.floor(oy),z=Math.floor(oz);
+ const sx=dx>0?1:-1,sy=dy>0?1:-1,sz=dz>0?1:-1;
  const tdx=Math.abs(1/(dx||1e-9)),tdy=Math.abs(1/(dy||1e-9)),tdz=Math.abs(1/(dz||1e-9));
- let tx=(dx>0?x+1-ox:ox-x)*tdx,ty=(dy>0?y+1-oy:oy-y)*tdy,tz=(dz>0?z+1-oz:oz-z)*tdz,t=0,nx=0,ny=0,nz=0;
+ let tx=(dx>0?x+1-ox:ox-x)*tdx,ty=(dy>0?y+1-oy:oy-y)*tdy,tz=(dz>0?z+1-oz:oz-z)*tdz,t=0;
  for(let i=0;i<64;i++){
-  const id=getBlock(x,y,z);if(id&&(liq||!BL[id].liq)&&(!solidOnly||BL[id].s))return{x,y,z,id,nx,ny,nz,t};
-  if(tx<ty&&tx<tz){x+=sx;t=tx;tx+=tdx;nx=-sx;ny=0;nz=0}else if(ty<tz){y+=sy;t=ty;ty+=tdy;nx=0;ny=-sy;nz=0}else{z+=sz;t=tz;tz+=tdz;nx=0;ny=0;nz=-sz}
-  if(t>max)break}
- return null}
+  const id=getBlock(x,y,z);
+  if(id&&(liq||!BL[id].liq)&&(!solidOnly||BL[id].s)){
+   const b=BL[id],mt=getMeta(x,y,z);
+   const boxes=b.box?(typeof b.box=='function'?b.box(mt,x,y,z):b.box):[[0,0,0,1,1,1]];
+   let hit=null;
+   for(const box of boxes){
+    const mn=[x+box[0],y+box[1],z+box[2]],mx=[x+box[3],y+box[4],z+box[5]];
+    const o=[ox,oy,oz],d=[dx,dy,dz];
+    let near=0,far=max,n=[0,0,0],ok=true;
+    for(let a=0;a<3;a++){
+     if(Math.abs(d[a])<1e-9){if(o[a]<mn[a]||o[a]>mx[a]){ok=false;break}}
+     else{
+      let p=(mn[a]-o[a])/d[a],q=(mx[a]-o[a])/d[a],sign=-1;
+      if(p>q){[p,q]=[q,p];sign=1}
+      if(p>near){near=p;n=[0,0,0];n[a]=sign}
+      far=Math.min(far,q);
+      if(near>far){ok=false;break}
+     }
+    }
+    if(ok&&far>=0&&near<=max&&(!hit||near<hit.t))
+     hit={x,y,z,id,nx:n[0],ny:n[1],nz:n[2],t:Math.max(0,near)};
+   }
+   const exit=Math.min(tx,ty,tz);
+   if(hit&&hit.t<=exit+0.0001)return hit;
+  }
+  if(tx<ty&&tx<tz){x+=sx;t=tx;tx+=tdx}
+  else if(ty<tz){y+=sy;t=ty;ty+=tdy}
+  else{z+=sz;t=tz;tz+=tdz}
+  if(t>max)break;
+ }
+ return null;
+}
 function rayMob(ox,oy,oz,dx,dy,dz,max){let best=null;
  for(const m of mobs){if(m.dying>0)continue;const w=m.w/2,mn=[m.x-w,m.y,m.z-w],mx=[m.x+w,m.y+m.h,m.z+w],o=[ox,oy,oz],d=[dx,dy,dz];let t0=0,t1=max,ok=true;
   for(let i=0;i<3;i++){if(Math.abs(d[i])<1e-9){if(o[i]<mn[i]||o[i]>mx[i]){ok=false;break}}else{let a=(mn[i]-o[i])/d[i],b=(mx[i]-o[i])/d[i];if(a>b)[a,b]=[b,a];t0=Math.max(t0,a);t1=Math.min(t1,b);if(t0>t1){ok=false;break}}}
