@@ -1884,8 +1884,10 @@ function update(dt,now){
     else P.mine=null}
    else swing=0;
    if(mouse.r&&P.placeCd<=0){useItem();P.placeCd=.25}}
- }
- updEntities(dt);worldTick(dt);
+ }  if(!WORLD||!WORLD.mp||NET.addr!='LAN'||LANH.on){
+   updEntities(dt);
+   worldTick(dt);
+  }
  if(!initMobs&&spawned&&chunkAt(P.x,P.z)){initMobs=true;for(let i=0;i<8;i++){const a=Math.random()*6.28,r=6+Math.random()*22,x=P.x+Math.cos(a)*r,z=P.z+Math.sin(a)*r,y=groundY(x,z);if(y>0&&getBlock(Math.floor(x),y-1,Math.floor(z))==1)spawnMob(['pig','cow','sheep','chicken'][i%4],x,y,z)}}
 }
 const ORDER=[];for(let x=-12;x<=12;x++)for(let z=-12;z<=12;z++)ORDER.push([x,z]);ORDER.sort((a,b)=>a[0]*a[0]+a[1]*a[1]-b[0]*b[0]-b[1]*b[1]);
@@ -2775,16 +2777,55 @@ function netRecv(m,cb){switch(m.t){
  case'join':NET.players[m.id]={id:m.id,name:m.name,x:0,y:80,z:0,tx:0,ty:80,tz:0,yaw:0,pitch:0,wt:0,amp:0,fresh:1};NET.roster=m.roster||NET.roster;msg('§e'+m.name+TL(' joined the game',' entrou no jogo'));break;
  case'leave':{const p=NET.players[m.id];if(p)msg('§e'+p.name+TL(' left the game',' saiu do jogo'));delete NET.players[m.id];NET.roster=m.roster||NET.roster;break}
  case'pos':{const p=NET.players[m.id];if(p){p.tx=m.x;p.ty=m.y;p.tz=m.z;p.yaw=m.yaw;p.pitch=m.pitch;if(p.fresh){p.x=m.x;p.y=m.y;p.z=m.z;p.fresh=0}}break}
- case'blk':applyBlk(m);break;case'whisper':msg('§7'+m.from+TL(' whispers to you: ',' sussurra: ')+m.text);break;
+  case'blk':applyBlk(m);break;
+  case'state':{
+   if(NET.addr!='LAN'||!WORLD||!WORLD.mp)break;
+   const copy=(src,dst)=>{
+    if(!Array.isArray(src)||src.length>2000)return;
+    dst.length=0;
+    for(const v of src)dst.push(v);
+   };
+   copy(m.mobs,mobs);
+   copy(m.items,items);
+   copy(m.tnts,tnts);
+   copy(m.arrows,arrows);
+   break
+  }
+  case'whisper':msg('§7'+m.from+TL(' whispers to you: ',' sussurra: ')+m.text);break;
  case'freq':if(!FREQ.includes(m.from)&&!FRIENDS.some(f=>f.name==m.from)){FREQ.push(m.from);msg('§e'+m.from+TL(' sent you a friend request (open Friends).',' enviou um pedido de amizade (abra Amigos).'))}break;
  case'facc':addFriend(m.from);msg('§a'+m.from+TL(' accepted your friend request!',' aceitou seu pedido de amizade!'));break;
  case'invite':msg('§e'+m.from+TL(' invited you to ',' convidou você para ')+m.addr+'  (/connect '+m.addr+')');break;
  case'roster':NET.roster=m.roster||[];break}}
-function netTick(dt){if(!NET.open)return;NET.posT+=dt;if(NET.posT>.1&&started&&screen=='none'&&WORLD&&(WORLD.mp||LANH.on)){NET.posT=0;netSend({t:'pos',x:+P.x.toFixed(2),y:+P.y.toFixed(2),z:+P.z.toFixed(2),yaw:+P.yaw.toFixed(2),pitch:+P.pitch.toFixed(2)})}
- for(const id in NET.players){const p=NET.players[id],k=Math.min(1,dt*10),ox=p.x,oz=p.z;p.x+=(p.tx-p.x)*k;p.y+=(p.ty-p.y)*k;p.z+=(p.tz-p.z)*k;const sp=Math.hypot(p.x-ox,p.z-oz)/Math.max(dt,.001);p.wt+=sp*dt*2.2;p.amp+=(Math.min(1,sp/3)-p.amp)*Math.min(1,dt*8)}}
+function netTick(dt){
+ if(!NET.open)return;
+ NET.posT+=dt;
+ if(NET.posT>.1&&started&&screen=='none'&&WORLD&&(WORLD.mp||LANH.on)){
+  NET.posT=0;
+  netSend({t:'pos',x:+P.x.toFixed(2),y:+P.y.toFixed(2),z:+P.z.toFixed(2),yaw:+P.yaw.toFixed(2),pitch:+P.pitch.toFixed(2)});
+ }
+ if(LANH.on&&started&&screen=='none'){
+  netTick.stateT=(netTick.stateT||0)+dt;
+  if(netTick.stateT>=.25){
+   netTick.stateT=0;
+   hostBcast({t:'state',mobs:mobs,items:items,tnts:tnts,arrows:arrows});
+  }
+ }
+ for(const id in NET.players){
+  const p=NET.players[id],k=Math.min(1,dt*10),ox=p.x,oz=p.z;
+  p.x+=(p.tx-p.x)*k;p.y+=(p.ty-p.y)*k;p.z+=(p.tz-p.z)*k;
+  const sp=Math.hypot(p.x-ox,p.z-oz)/Math.max(dt,.001);
+  p.wt+=sp*dt*2.2;p.amp+=(Math.min(1,sp/3)-p.amp)*Math.min(1,dt*8);
+ }
+}
 {
  const _sb=setBlock;
  setBlock=function(x,y,z,id,meta=0){
+  if(y<0||y>=H)return;
+  if(NET.open&&!NET.applying&&dim==0&&WORLD&&WORLD.mp&&NET.addr=='LAN'){
+   if(!Number.isInteger(x)||!Number.isInteger(y)||!Number.isInteger(z))return;
+   netSend({t:'blk',x,y,z,id,m:meta});
+   return;
+  }
   const old=getBlock(x,y,z),oldMeta=getMeta(x,y,z);
   _sb(x,y,z,id,meta);
   if(old!==id||oldMeta!==meta){
@@ -2885,7 +2926,18 @@ function hostRecv(p,m){
  switch(m.t){
   case'pos':{const x=num(m.x,3e7),y=num(m.y,1e4),z=num(m.z,3e7);if(x===null||y===null||z===null)return;p.x=x;p.y=y;p.z=z;const q=NET.players[p.id];if(q){q.tx=x;q.ty=y;q.tz=z;q.yaw=+m.yaw||0;q.pitch=+m.pitch||0;if(q.fresh){q.x=x;q.y=y;q.z=z;q.fresh=0}}
    hostBcast({t:'pos',id:p.id,x,y,z,yaw:+m.yaw||0,pitch:+m.pitch||0},p);break}
-  case'blk':{const ok=[m.x,m.y,m.z,m.id].every(Number.isInteger)&&m.y>=0&&m.y<256&&m.id>=0&&m.id<65536;if(!ok)return;const b={x:m.x,y:m.y,z:m.z,id:m.id,m:(m.m|0)&15};applyBlk(b);hostBcast({t:'blk',...b},p);break}
+   case'blk':{
+    const ok=[m.x,m.y,m.z,m.id].every(Number.isInteger)
+     &&Math.abs(m.x)<=30000000
+     &&Math.abs(m.z)<=30000000
+     &&m.y>=0&&m.y<H
+     &&m.id>=0&&m.id<BL.length;
+    if(!ok)return;
+    const b={x:m.x,y:m.y,z:m.z,id:m.id,m:(m.m|0)&15};
+    applyBlk(b);
+    hostBcast({t:'blk',...b});
+    break
+   }
   case'chat':{const text=String(m.text||'').replace(/[\u0000-\u001f]/g,'').slice(0,256).trim();if(!text)return;msg('<'+p.name+'> '+text);hostBcast({t:'chat',from:p.name,text},p);break}
   case'whisper':case'freq':case'facc':case'invite':{const to=String(m.to||'');const text=String(m.text||'').slice(0,256);const out=m.t=='whisper'?{t:'whisper',from:p.name,text}:m.t=='invite'?{t:'invite',from:p.name,addr:'LAN'}:{t:m.t,from:p.name};
    if(to.toLowerCase()==PNAME.toLowerCase())netRecv(out);else{const q=hostFind(to);if(q)hostSendTo(q,out);else hostSendTo(p,{t:'sys',text:'§c'+to.slice(0,16)+TL(' is not online.',' não está online.')})}break}
