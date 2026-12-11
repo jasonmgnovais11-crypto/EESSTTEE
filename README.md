@@ -1992,7 +1992,7 @@ function resetWorldState(){for(const D of DIMS){for(const c of D.chunks.values()
  Object.assign(ST,{mined:0,placed:0,kills:0,deaths:0,dist:0,time:0});for(const k in ADVD)delete ADVD[k];evReset();PORTALS.forEach(a=>a.length=0);FALLERS.length=0;findSpawn();spawned=false}
 function startWorld(w){WORLD=w;SEED=w.seed;WTYPE=w.wtype||0;FLAT=WTYPE==1?flatBuild(w.flat||flatLegacy()):null;resetWorldState();Object.assign(RULES,DEFRULES,w.rules||{});diff=w.mode==1?3:w.diff;peace=diff==0;gm=w.mode==2?1:0;
  let sv=null;try{sv=JSON.parse(lsh.getItem('mcjs_ws_'+w.id))}catch(e){}
- if(sv){applySave(sv);gm=sv.gm!=null?sv.gm:gm}else{if(gm==1)for(const i of[I.diamond_pickaxe,I.diamond_sword,B.torch,9,25,19,23,1])addInv(i,64);else if(w.bonus){addInv(I.wooden_pickaxe,1);addInv(9,16);addInv(I.bread,8)}}
+if(sv){applySave(sv);gm=sv.gm!=null?sv.gm:gm}else if(gm!=1&&w.bonus){addInv(I.wooden_pickaxe,1);addInv(9,16);addInv(I.bread,8)}
  started=true;screen='none';scrStack.length=0;RD=OPT.rd;applyOpts();hc.requestPointerLock();saveNow()}
 function goTitle(save){if(!LSOK&&save&&WORLD&&!WORLD.mp)exportWorld();hostStop();netDisconnect();if(save&&WORLD&&!WORLD.mp)saveWorld(true);started=false;WORLD=null;screen='title';scrStack.length=0;focus=null;document.exitPointerLock();SEED=DEMO_SEED;WTYPE=0;FLAT=null;resetWorldState();Object.assign(RULES,DEFRULES);RD=3;gm=1;peace=true;diff=0}
 function panoUpdate(dt){if(!spawned)return;P.yaw-=dt*.045;P.pitch=-.16;const gy=groundY(P.x,P.z);P.y=Math.max(SEA+5,(gy>0?gy:SEA+3)+9);P.vx=P.vy=P.vz=0}
