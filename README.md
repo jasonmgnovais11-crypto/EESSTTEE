@@ -1772,14 +1772,14 @@ function render(now){
  gl.clearColor(fogc[0],fogc[1],fogc[2],1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
  const asp=gc.width/gc.height,fov=(FOVB+(P.sprint?10:0))*Math.PI/180,M=mul(persp(fov,asp,.08,600),look(cam,cdir));VPM=M;
  gl.useProgram(prog);bindUnit(0,tex);gl.uniformMatrix4fv(U.M,false,new Float32Array(M));gl.uniform3f(U.eye,cam[0],cam[1],cam[2]);{const dr=dim==0?sm(Math.max(0,Math.min(1,(sa+.12)/.42))):1,dk_=dim==0?Math.min(11,Math.max(11*(1-dr),dr*(weather==2?5:weather?3:0))):0;gl.uniform1f(U.dark,dk_);gl.uniform3f(U.stint,.75+.25*dr,.82+.18*dr,1);gl.uniform1f(U.amb,(dim==1?.1:dim==2?.18:(P.fx.nv?.35:.02))+OPT.bright/100*.08)}gl.uniform3f(U.fog,fogc[0],fogc[1],fogc[2]);
- gl.disable(gl.DEPTH_TEST);gl.uniform1f(U.fn,1e8);gl.uniform1f(U.ff,2e8);
+ gl.disable(gl.DEPTH_TEST);gl.depthMask(false);gl.uniform1f(U.fn,1e8);gl.uniform1f(U.ff,2e8);
  if(!under&&!lava&&dim==0)for(const[sg_,c]of[[1,[1,.95,.6]],[-1,[.85,.9,1]]]){let dx=Math.cos(tod*6.2832)*sg_,dy=sa*sg_,dz=.3*sg_;const l=Math.hypot(dx,dy,dz);dx/=l;dy/=l;dz/=l;
   if(dy<-.15)continue;let rx=dz,rz=-dx;const rl=Math.hypot(rx,rz)||1;rx/=rl;rz/=rl;const ux=-dy*rz,uy=dx*rz-dz*rx,uz=dy*rx,ul=Math.hypot(ux,uy,uz)||1;
   const cx=cam[0]+dx*100,cy=cam[1]+dy*100,cz=cam[2]+dz*100,S=sg_>0?9:6;
   {const ET=sg_>0?TN.env_sun:TN.env_moon,EC=(sg_>0?ENVP.sun:ENVP.moon)?[1,1,1]:c;for(let k=0;k<4;k++){const a=[[-1,-1],[1,-1],[1,1],[-1,1]][k];DV.push(cx+rx*S*a[0]+ux/ul*S*a[1],cy+uy/ul*S*a[1],cz+rz*S*a[0]+uz/ul*S*a[1],tu(ET,UVC[k][0]),tv(ET,UVC[k][1]),EC[0],EC[1],EC[2],1,1)}}
   DI.push(DN,DN+1,DN+2,DN,DN+2,DN+3);DN+=4}
  if(!under&&!lava&&dim==0)drawClouds(cam,fogc);
- dflush();
+dflush();gl.depthMask(true);
  gl.enable(gl.DEPTH_TEST);gl.uniform1f(U.fn,fn);gl.uniform1f(U.ff,ff);
  const vis=[];for(const c of chunks.values()){if(!c.mo&&!c.mt)continue;const cx=c.cx*16+8-cam[0],cz=c.cz*16+8-cam[2],d=Math.hypot(cx,cz);if(d>RD*16+10)continue;
   if(d>24&&cx*cdir[0]+cz*cdir[2]<-d*.45)continue;c.dd=d;vis.push(c)}
